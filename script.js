@@ -67,17 +67,29 @@
     }
   }
 
+  const GITHUB_PAGES_FALLBACK = 'https://vidhayakd8-max.github.io/happy_new_year_2027/';
+
   function parseQueryParams() {
-    const params = new URLSearchParams(window.location.search);
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+    const hashParams = new URLSearchParams(hashStr);
     return {
-      to: (params.get('to') || '').trim(),
-      from: (params.get('from') || '').trim(),
-      msg: (params.get('msg') || '').trim()
+      to: (searchParams.get('to') || hashParams.get('to') || '').trim(),
+      from: (searchParams.get('from') || hashParams.get('from') || '').trim(),
+      msg: (searchParams.get('msg') || hashParams.get('msg') || '').trim()
     };
   }
 
+  function getShareBaseUrl() {
+    const isWeb = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isWeb && window.location.origin && window.location.origin !== 'null') {
+      return window.location.origin + window.location.pathname;
+    }
+    return GITHUB_PAGES_FALLBACK;
+  }
+
   function buildShareUrl(data) {
-    const base = window.location.origin + window.location.pathname;
+    const base = getShareBaseUrl();
     const params = new URLSearchParams();
     if (data.to) params.set('to', data.to);
     if (data.from) params.set('from', data.from);
@@ -113,8 +125,14 @@
   function syncFromInputs() {
     const data = getCurrentFormData();
     renderGreeting(data);
-    const newUrl = buildShareUrl(data);
-    window.history.replaceState({}, '', newUrl);
+    const isWeb = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isWeb && window.location.origin && window.location.origin !== 'null') {
+      try {
+        window.history.replaceState({}, '', buildShareUrl(data));
+      } catch {
+        // Ignore history errors in sandboxed contexts
+      }
+    }
   }
 
   async function copyText(text) {

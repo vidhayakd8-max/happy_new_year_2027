@@ -3,178 +3,243 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Happy New Year 2027 — Live Countdown &amp; Greeting</title>
-  <meta name="description" content="Celebrate the arrival of 2027 with a live countdown, interactive fireworks, confetti, and personalized shareable New Year greetings." />
-  <meta property="og:title" content="Happy New Year 2027 — Live Countdown &amp; Greeting" />
-  <meta property="og:description" content="Count down the final moments to 2027 and send a personalized New Year greeting link." />
+  <title>Happy New Year 2027 — Greeting Card &amp; Countdown</title>
+  <meta name="description" content="Open your personalized Happy New Year 2027 greeting card with a live countdown, wax seal envelope reveal, and shareable links." />
+  <meta property="og:title" content="Happy New Year 2027 — Greeting Card" />
+  <meta property="og:description" content="You received a personalized Happy New Year 2027 greeting card with a live countdown!" />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body data-theme="sapphire">
+<body data-theme="ivory">
   <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
-
-  <div class="ambient-glow" aria-hidden="true"></div>
-  <div class="ambient-glow-secondary" aria-hidden="true"></div>
+  <div class="backdrop-vignette" aria-hidden="true"></div>
 
   <main class="page-shell">
+    <!-- Subtle Top Actions (outside the card) -->
     <header class="top-bar">
       <div class="brand-mark">
-        <span class="spark-dot" aria-hidden="true"></span>
-        <span>2026 &rarr; 2027</span>
+        <span class="brand-diamond" aria-hidden="true">&#10022;</span>
+        <span>NEW YEAR 2027</span>
       </div>
       <div class="top-actions">
-        <button type="button" id="sound-toggle-btn" class="ghost-btn" title="Toggle gentle celebration chimes">
+        <button type="button" id="replay-envelope-btn" class="pill-btn" title="Replay the sealed envelope opening">
+          Open Envelope
+        </button>
+        <button type="button" id="sound-toggle-btn" class="pill-btn" title="Toggle gentle celebration chimes">
           Sound: Off
         </button>
-        <button type="button" id="pop-confetti-btn" class="ghost-btn" title="Pop celebratory confetti">
-          Pop Confetti
+        <button type="button" id="pop-confetti-btn" class="pill-btn" title="Toss celebratory confetti">
+          Confetti
         </button>
-        <button type="button" id="launch-firework-btn" class="ghost-btn" title="Launch celebratory fireworks">
-          Launch Fireworks
+        <button type="button" id="launch-firework-btn" class="pill-btn" title="Launch fireworks behind the card">
+          Fireworks
         </button>
-        <button type="button" id="preview-midnight-btn" class="ghost-btn" title="Preview the midnight 2027 celebration">
+        <button type="button" id="preview-midnight-btn" class="pill-btn" title="Preview midnight arrival">
           Preview Midnight
         </button>
       </div>
     </header>
 
-    <section class="hero-card" aria-labelledby="greeting-heading">
-      <!-- Art Deco Corner Filigree Artifacts -->
-      <svg class="corner-ornament corner-tl" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M4 44V12C4 7.58172 7.58172 4 12 4H44" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M10 34V14C10 11.7909 11.7909 10 14 10H34" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
-        <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
-      </svg>
-      <svg class="corner-ornament corner-tr" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M4 44V12C4 7.58172 7.58172 4 12 4H44" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M10 34V14C10 11.7909 11.7909 10 14 10H34" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
-        <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
-      </svg>
-      <svg class="corner-ornament corner-bl" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M4 44V12C4 7.58172 7.58172 4 12 4H44" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M10 34V14C10 11.7909 11.7909 10 14 10H34" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
-        <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
-      </svg>
-      <svg class="corner-ornament corner-br" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M4 44V12C4 7.58172 7.58172 4 12 4H44" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M10 34V14C10 11.7909 11.7909 10 14 10H34" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
-        <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
-      </svg>
+    <!-- Envelope Reveal Overlay (shown on initial load when shared or on replay) -->
+    <section id="envelope-stage" class="envelope-stage" aria-label="Sealed greeting card envelope">
+      <div id="envelope-card" class="envelope-card" role="button" tabindex="0" aria-label="Tap to open your Happy New Year 2027 greeting card">
+        <div class="envelope-back"></div>
+        <div class="envelope-letter-peek">
+          <span>Happy New Year 2027</span>
+        </div>
+        <div class="envelope-pocket"></div>
+        <div class="envelope-flap"></div>
 
-      <!-- Celestial Crest Artifact -->
-      <div class="crest-emblem" aria-hidden="true">
-        <span class="ornament-line"></span>
-        <svg class="crest-star" viewBox="0 0 40 40" fill="none">
-          <path d="M20 2L23.5 16.5L38 20L23.5 23.5L20 38L16.5 23.5L2 20L16.5 16.5L20 2Z" fill="currentColor" fill-opacity="0.9"/>
-          <circle cx="20" cy="20" r="13" stroke="currentColor" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="2 3"/>
-        </svg>
-        <span class="ornament-line"></span>
-      </div>
-
-      <p id="recipient-line" class="recipient-line">To Everyone Everywhere,</p>
-
-      <h1 id="greeting-heading" class="hero-title">
-        Happy New Year <span class="year-accent">2027</span>
-      </h1>
-
-      <p id="greeting-message" class="greeting-message">
-        May 2027 bring you bold beginnings, quiet mornings, cherished company, and moments worth remembering.
-      </p>
-
-      <p id="sender-line" class="sender-line">— Warm wishes for the year ahead</p>
-
-      <div id="countdown-wrapper" class="countdown-section" aria-live="polite">
-        <div class="countdown-label-row">
-          <span id="countdown-status-text" class="countdown-status">Counting down to January 1, 2027</span>
-          <span id="timezone-badge" class="timezone-badge">Local Time</span>
+        <div class="envelope-address">
+          <span class="env-label">A Special Greeting For</span>
+          <span id="env-recipient" class="env-recipient">Everyone Everywhere</span>
         </div>
 
-        <div id="countdown-grid" class="countdown-grid" role="timer">
-          <div class="time-unit">
-            <span id="days-val" class="time-value">00</span>
-            <span class="time-label">Days</span>
-          </div>
-          <div class="time-sep" aria-hidden="true">:</div>
-          <div class="time-unit">
-            <span id="hours-val" class="time-value">00</span>
-            <span class="time-label">Hours</span>
-          </div>
-          <div class="time-sep" aria-hidden="true">:</div>
-          <div class="time-unit">
-            <span id="minutes-val" class="time-value">00</span>
-            <span class="time-label">Minutes</span>
-          </div>
-          <div class="time-sep" aria-hidden="true">:</div>
-          <div class="time-unit">
-            <span id="seconds-val" class="time-value">00</span>
-            <span class="time-label">Seconds</span>
-          </div>
-        </div>
-
-        <div id="celebration-banner" class="celebration-banner hidden">
-          <p class="celebration-text">2027 has arrived! Wishing you a radiant year ahead.</p>
-        </div>
-      </div>
-
-      <div class="card-cta-row">
-        <button type="button" id="toggle-builder-btn" class="primary-btn">
-          Personalize &amp; Share Link
+        <button type="button" id="open-seal-btn" class="wax-seal-btn" aria-label="Break wax seal to open card">
+          <span class="seal-year">2027</span>
+          <span class="seal-hint">Tap to open</span>
         </button>
-        <button type="button" id="quick-copy-btn" class="secondary-btn">
-          Copy This Link
+      </div>
+      <button type="button" id="skip-envelope-btn" class="skip-link">View card directly &rarr;</button>
+    </section>
+
+    <!-- The Physical Greeting Card -->
+    <section id="card-stage" class="card-stage hidden">
+      <article class="greeting-card" aria-labelledby="greeting-heading">
+        <!-- Double Foil Frame -->
+        <div class="card-inner-frame">
+          <!-- Ornate Corner Flourishes -->
+          <svg class="flourish f-tl" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M6 68V22C6 13.1634 13.1634 6 22 6H68" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M13 54V24C13 17.9249 17.9249 13 24 13H54" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <path d="M13 28C22 28 28 22 28 13" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
+            <circle cx="38" cy="13" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+            <circle cx="13" cy="38" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+          </svg>
+          <svg class="flourish f-tr" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M6 68V22C6 13.1634 13.1634 6 22 6H68" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M13 54V24C13 17.9249 17.9249 13 24 13H54" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <path d="M13 28C22 28 28 22 28 13" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
+            <circle cx="38" cy="13" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+            <circle cx="13" cy="38" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+          </svg>
+          <svg class="flourish f-bl" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M6 68V22C6 13.1634 13.1634 6 22 6H68" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M13 54V24C13 17.9249 17.9249 13 24 13H54" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <path d="M13 28C22 28 28 22 28 13" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
+            <circle cx="38" cy="13" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+            <circle cx="13" cy="38" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+          </svg>
+          <svg class="flourish f-br" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M6 68V22C6 13.1634 13.1634 6 22 6H68" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M13 54V24C13 17.9249 17.9249 13 24 13H54" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <path d="M13 28C22 28 28 22 28 13" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65"/>
+            <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
+            <circle cx="38" cy="13" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+            <circle cx="13" cy="38" r="1.4" fill="currentColor" fill-opacity="0.7"/>
+          </svg>
+
+          <!-- Top Greeting Crest -->
+          <div class="card-crest" aria-hidden="true">
+            <span class="crest-rule"></span>
+            <svg class="crest-icon" viewBox="0 0 48 48" fill="none">
+              <path d="M24 3L27.5 18.5L43 22L27.5 25.5L24 41L20.5 25.5L5 22L20.5 18.5L24 3Z" fill="currentColor"/>
+              <path d="M12 10L13.5 13.5L17 15L13.5 16.5L12 20L10.5 16.5L7 15L10.5 13.5L12 10Z" fill="currentColor" fill-opacity="0.65"/>
+              <path d="M36 10L37.5 13.5L41 15L37.5 16.5L36 20L34.5 16.5L31 15L34.5 13.5L36 10Z" fill="currentColor" fill-opacity="0.65"/>
+            </svg>
+            <span class="crest-rule"></span>
+          </div>
+
+          <!-- Greeting Typography -->
+          <p class="eyebrow-season">Season&rsquo;s Greetings &amp; Best Wishes</p>
+
+          <h1 id="greeting-heading" class="card-script-title">
+            Happy New Year
+          </h1>
+
+          <div class="year-medallion" aria-hidden="true">
+            <span class="year-line"></span>
+            <span class="year-num">2027</span>
+            <span class="year-line"></span>
+          </div>
+
+          <p id="recipient-line" class="recipient-line">Dearest Everyone Everywhere,</p>
+
+          <p id="greeting-message" class="greeting-message">
+            May 2027 bring you bold beginnings, quiet mornings, cherished company, and moments worth remembering.
+          </p>
+
+          <div class="signature-block">
+            <span class="sig-closing">With warmest wishes,</span>
+            <p id="sender-line" class="sender-line">Your Friend</p>
+          </div>
+
+          <!-- Delicate Printed Countdown Ribbon inside the Card -->
+          <div id="countdown-wrapper" class="card-countdown" aria-live="polite">
+            <div class="countdown-meta">
+              <span id="countdown-status-text" class="countdown-status">Counting down to midnight</span>
+              <span class="meta-dot" aria-hidden="true">&bull;</span>
+              <span id="timezone-badge" class="timezone-text">Local Time</span>
+            </div>
+
+            <div id="countdown-grid" class="countdown-strip" role="timer">
+              <div class="strip-unit">
+                <span id="days-val" class="strip-num">00</span>
+                <span class="strip-lbl">Days</span>
+              </div>
+              <span class="strip-sep" aria-hidden="true">:</span>
+              <div class="strip-unit">
+                <span id="hours-val" class="strip-num">00</span>
+                <span class="strip-lbl">Hours</span>
+              </div>
+              <span class="strip-sep" aria-hidden="true">:</span>
+              <div class="strip-unit">
+                <span id="minutes-val" class="strip-num">00</span>
+                <span class="strip-lbl">Mins</span>
+              </div>
+              <span class="strip-sep" aria-hidden="true">:</span>
+              <div class="strip-unit">
+                <span id="seconds-val" class="strip-num">00</span>
+                <span class="strip-lbl">Secs</span>
+              </div>
+            </div>
+
+            <div id="celebration-banner" class="celebration-banner hidden">
+              <p class="celebration-text">&#10022; Welcome 2027! Wishing you joy &amp; wonder all year long. &#10022;</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embossed Bottom Wax Seal -->
+        <div class="card-wax-seal" aria-hidden="true">
+          <span>&rsquo;27</span>
+        </div>
+      </article>
+
+      <!-- Action Buttons below the Greeting Card -->
+      <div class="card-actions-bar">
+        <button type="button" id="toggle-builder-btn" class="primary-action-btn">
+          Personalize &amp; Share Card
+        </button>
+        <button type="button" id="quick-copy-btn" class="secondary-action-btn">
+          Copy Share Link
         </button>
       </div>
     </section>
 
+    <!-- Share & Personalize Drawer -->
     <section id="share-builder" class="builder-panel hidden" aria-labelledby="builder-heading">
       <div class="builder-header">
         <div>
-          <h2 id="builder-heading" class="builder-title">Create Your Shareable 2027 Greeting</h2>
-          <p class="builder-subtitle">Customize the card above and copy a unique link with the live countdown included.</p>
+          <h2 id="builder-heading" class="builder-title">Personalize Your Greeting Card</h2>
+          <p class="builder-subtitle">Pick a paper style, write your message, and send a sealed link with the live countdown.</p>
         </div>
-        <button type="button" id="close-builder-btn" class="icon-close-btn" aria-label="Close share builder">&times;</button>
+        <button type="button" id="close-builder-btn" class="icon-close-btn" aria-label="Close card customizer">&times;</button>
       </div>
 
       <form id="greeting-form" class="builder-form" novalidate>
         <div class="theme-picker-row">
-          <span class="theme-label">Theme Colour:</span>
-          <div class="theme-options" role="radiogroup" aria-label="Greeting card theme">
-            <button type="button" class="theme-chip active" data-theme="sapphire">
-              <span class="swatch swatch-sapphire" aria-hidden="true"></span>
-              Sapphire &amp; Gold
+          <span class="theme-label">Card Style:</span>
+          <div class="theme-options" role="radiogroup" aria-label="Greeting card paper style">
+            <button type="button" class="theme-chip active" data-theme="ivory">
+              <span class="swatch swatch-ivory" aria-hidden="true"></span>
+              Ivory &amp; Gold
             </button>
-            <button type="button" class="theme-chip" data-theme="aurora">
-              <span class="swatch swatch-aurora" aria-hidden="true"></span>
-              Emerald Aurora
+            <button type="button" class="theme-chip" data-theme="burgundy">
+              <span class="swatch swatch-burgundy" aria-hidden="true"></span>
+              Royal Burgundy
             </button>
-            <button type="button" class="theme-chip" data-theme="ember">
-              <span class="swatch swatch-ember" aria-hidden="true"></span>
-              Sunset Ember
+            <button type="button" class="theme-chip" data-theme="emerald">
+              <span class="swatch swatch-emerald" aria-hidden="true"></span>
+              Emerald Velvet
             </button>
             <button type="button" class="theme-chip" data-theme="rose">
               <span class="swatch swatch-rose" aria-hidden="true"></span>
-              Imperial Rose
+              Blush &amp; Rose
             </button>
           </div>
         </div>
 
         <div class="form-row">
           <div class="field-group">
-            <label for="input-to">Recipient Name</label>
-            <input type="text" id="input-to" name="to" maxlength="50" placeholder="e.g., Priya, Team, Family" />
+            <label for="input-to">To (Recipient Name)</label>
+            <input type="text" id="input-to" name="to" maxlength="50" placeholder="e.g., Priya, Family, Team" />
           </div>
           <div class="field-group">
-            <label for="input-from">Your Name</label>
+            <label for="input-from">From (Your Name)</label>
             <input type="text" id="input-from" name="from" maxlength="50" placeholder="e.g., Rahul" />
           </div>
         </div>
 
         <div class="field-group">
-          <label for="input-msg">Personal Message</label>
-          <textarea id="input-msg" name="msg" rows="3" maxlength="240" placeholder="Write a warm New Year wish for 2027..."></textarea>
+          <label for="input-msg">Your Wish</label>
+          <textarea id="input-msg" name="msg" rows="3" maxlength="240" placeholder="Write a heartfelt wish for 2027..."></textarea>
         </div>
 
         <div class="preset-wishes" aria-label="Quick wish templates">
@@ -185,23 +250,23 @@
         </div>
 
         <div class="share-output-box">
-          <label for="share-url-input">Your Shareable Link</label>
+          <label for="share-url-input">Shareable Greeting Card Link</label>
           <div class="share-url-row">
             <input type="text" id="share-url-input" readonly aria-label="Generated shareable URL" />
-            <button type="button" id="copy-generated-btn" class="primary-btn">Copy Link</button>
+            <button type="button" id="copy-generated-btn" class="primary-action-btn">Copy Link</button>
           </div>
         </div>
 
         <div class="share-channels">
-          <button type="button" id="native-share-btn" class="secondary-btn">Share via Device</button>
-          <a id="whatsapp-share-link" class="secondary-btn link-btn" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-          <button type="button" id="reset-form-btn" class="ghost-btn">Reset</button>
+          <button type="button" id="native-share-btn" class="secondary-action-btn">Share via Device</button>
+          <a id="whatsapp-share-link" class="secondary-action-btn link-btn" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+          <button type="button" id="reset-form-btn" class="pill-btn">Reset</button>
         </div>
       </form>
     </section>
 
     <footer class="page-footer">
-      <p>Click anywhere in the night sky for fireworks &middot; Built for 2027</p>
+      <p>Tap anywhere in the sky for fireworks &middot; Happy New Year 2027</p>
     </footer>
   </main>
 

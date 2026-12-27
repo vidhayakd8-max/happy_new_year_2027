@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy New Year 2027 — Live Countdown &amp; Greeting</title>
+  <meta name="description" content="Celebrate the arrival of 2027 with a live countdown, interactive fireworks, and personalized shareable New Year greetings." />
+  <meta property="og:title" content="Happy New Year 2027 — Live Countdown &amp; Greeting" />
+  <meta property="og:description" content="Count down the final moments to 2027 and send a personalized New Year greeting link." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <main class="page-shell">
+    <header class="top-bar">
+      <div class="brand-mark">
+        <span class="spark-dot" aria-hidden="true"></span>
+        <span>NEW YEAR 2027</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="launch-firework-btn" class="ghost-btn" title="Launch celebratory fireworks">
+          Launch Fireworks
+        </button>
+        <button type="button" id="preview-midnight-btn" class="ghost-btn" title="Preview the midnight 2027 celebration">
+          Preview Midnight
+        </button>
+      </div>
+    </header>
+
+    <section class="hero-card" aria-labelledby="greeting-heading">
+      <p id="recipient-line" class="recipient-line">To Everyone Everywhere,</p>
+
+      <h1 id="greeting-heading" class="hero-title">
+        Happy New Year <span class="year-accent">2027</span>
+      </h1>
+
+      <p id="greeting-message" class="greeting-message">
+        May 2027 bring you bold beginnings, quiet mornings, cherished company, and moments worth remembering.
+      </p>
+
+      <p id="sender-line" class="sender-line">— Warm wishes for the year ahead</p>
+
+      <div id="countdown-wrapper" class="countdown-section" aria-live="polite">
+        <div class="countdown-label-row">
+          <span id="countdown-status-text" class="countdown-status">Counting down to January 1, 2027</span>
+          <span id="timezone-badge" class="timezone-badge">Local Time</span>
+        </div>
+
+        <div id="countdown-grid" class="countdown-grid" role="timer">
+          <div class="time-unit">
+            <span id="days-val" class="time-value">00</span>
+            <span class="time-label">Days</span>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit">
+            <span id="hours-val" class="time-value">00</span>
+            <span class="time-label">Hours</span>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit">
+            <span id="minutes-val" class="time-value">00</span>
+            <span class="time-label">Minutes</span>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit">
+            <span id="seconds-val" class="time-value">00</span>
+            <span class="time-label">Seconds</span>
+          </div>
+        </div>
+
+        <div id="celebration-banner" class="celebration-banner hidden">
+          <p class="celebration-text">2027 has arrived! Wishing you a radiant year ahead.</p>
+        </div>
+      </div>
+
+      <div class="card-cta-row">
+        <button type="button" id="toggle-builder-btn" class="primary-btn">
+          Personalize &amp; Share Link
+        </button>
+        <button type="button" id="quick-copy-btn" class="secondary-btn">
+          Copy This Link
+        </button>
+      </div>
+    </section>
+
+    <section id="share-builder" class="builder-panel hidden" aria-labelledby="builder-heading">
+      <div class="builder-header">
+        <div>
+          <h2 id="builder-heading" class="builder-title">Create Your Shareable 2027 Greeting</h2>
+          <p class="builder-subtitle">Customize the card above and copy a unique link with the live countdown included.</p>
+        </div>
+        <button type="button" id="close-builder-btn" class="icon-close-btn" aria-label="Close share builder">&times;</button>
+      </div>
+
+      <form id="greeting-form" class="builder-form" novalidate>
+        <div class="form-row">
+          <div class="field-group">
+            <label for="input-to">Recipient Name</label>
+            <input type="text" id="input-to" name="to" maxlength="50" placeholder="e.g., Priya, Team, Family" />
+          </div>
+          <div class="field-group">
+            <label for="input-from">Your Name</label>
+            <input type="text" id="input-from" name="from" maxlength="50" placeholder="e.g., Rahul" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="input-msg">Personal Message</label>
+          <textarea id="input-msg" name="msg" rows="3" maxlength="240" placeholder="Write a warm New Year wish for 2027..."></textarea>
+        </div>
+
+        <div class="preset-wishes" aria-label="Quick wish templates">
+          <span class="preset-label">Quick wishes:</span>
+          <button type="button" class="preset-chip" data-wish="May 2027 bring you health, clarity, and unforgettable adventures.">Adventures</button>
+          <button type="button" class="preset-chip" data-wish="Cheers to new milestones, shared laughter, and a bright 2027 together!">Celebration</button>
+          <button type="button" class="preset-chip" data-wish="Wishing you peace, growth, and every success in 2027.">Warm &amp; Classic</button>
+        </div>
+
+        <div class="share-output-box">
+          <label for="share-url-input">Your Shareable Link</label>
+          <div class="share-url-row">
+            <input type="text" id="share-url-input" readonly aria-label="Generated shareable URL" />
+            <button type="button" id="copy-generated-btn" class="primary-btn">Copy Link</button>
+          </div>
+        </div>
+
+        <div class="share-channels">
+          <button type="button" id="native-share-btn" class="secondary-btn">Share via Device</button>
+          <a id="whatsapp-share-link" class="secondary-btn link-btn" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+          <button type="button" id="reset-form-btn" class="ghost-btn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <footer class="page-footer">
+      <p>Click anywhere in the sky to launch fireworks &middot; Built for 2027</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

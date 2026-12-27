@@ -1,10 +1,18 @@
 (() => {
   const TARGET_DATE = new Date('2027-01-01T00:00:00').getTime();
+  const GITHUB_PAGES_FALLBACK = 'https://vidhayakd8-max.github.io/happy_new_year_2027/';
 
   const DEFAULT_GREETING = {
     to: 'Everyone Everywhere',
     from: 'Warm wishes for the year ahead',
-    msg: 'May 2027 bring you bold beginnings, quiet mornings, cherished company, and moments worth remembering.'
+    msg: 'May 2027 bring you bold beginnings, quiet mornings, cherished company, and moments worth remembering.',
+    theme: 'champagne'
+  };
+
+  const THEME_PALETTES = {
+    champagne: ['#e5b869', '#f7dc9f', '#ffffff', '#ffd166', '#ff9e6d'],
+    aurora: ['#5eead4', '#a7f3d0', '#ffffff', '#7dd3fc', '#fde68a'],
+    crimson: ['#f4a261', '#ffd1a3', '#ffffff', '#ff758f', '#e5b869']
   };
 
   // DOM elements
@@ -34,14 +42,20 @@
   const whatsappShareLink = document.getElementById('whatsapp-share-link');
   const resetFormBtn = document.getElementById('reset-form-btn');
   const presetChips = document.querySelectorAll('.preset-chip');
+  const themeChips = document.querySelectorAll('.theme-chip');
 
+  const soundToggleBtn = document.getElementById('sound-toggle-btn');
   const launchFireworkBtn = document.getElementById('launch-firework-btn');
   const previewMidnightBtn = document.getElementById('preview-midnight-btn');
   const toastEl = document.getElementById('toast');
 
+  let currentTheme = 'champagne';
   let isPreviewMidnight = false;
   let celebrationTriggered = false;
+  let soundEnabled = false;
+  let audioCtx = null;
   let toastTimer = null;
+  let lastSecond = '';
 
   function showToast(message) {
     toastEl.textContent = message;
@@ -56,6 +70,32 @@
     return String(num).padStart(2, '0');
   }
 
+  function playChime(freq = 587.33, duration = 0.28) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
   function detectTimezone() {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -67,16 +107,16 @@
     }
   }
 
-  const GITHUB_PAGES_FALLBACK = 'https://vidhayakd8-max.github.io/happy_new_year_2027/';
-
   function parseQueryParams() {
     const searchParams = new URLSearchParams(window.location.search);
     const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
     const hashParams = new URLSearchParams(hashStr);
+    const theme = (searchParams.get('theme') || hashParams.get('theme') || 'champagne').trim();
     return {
       to: (searchParams.get('to') || hashParams.get('to') || '').trim(),
       from: (searchParams.get('from') || hashParams.get('from') || '').trim(),
-      msg: (searchParams.get('msg') || hashParams.get('msg') || '').trim()
+      msg: (searchParams.get('msg') || hashParams.get('msg') || '').trim(),
+      theme: THEME_PALETTES[theme] ? theme : 'champagne'
     };
   }
 
@@ -94,8 +134,17 @@
     if (data.to) params.set('to', data.to);
     if (data.from) params.set('from', data.from);
     if (data.msg) params.set('msg', data.msg);
+    if (data.theme && data.theme !== 'champagne') params.set('theme', data.theme);
     const qs = params.toString();
     return qs ? `${base}?${qs}` : base;
+  }
+
+  function applyTheme(themeName) {
+    currentTheme = THEME_PALETTES[themeName] ? themeName : 'champagne';
+    document.body.setAttribute('data-theme', currentTheme);
+    themeChips.forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.theme === currentTheme);
+    });
   }
 
   function renderGreeting(data) {
@@ -106,6 +155,7 @@
     recipientLine.textContent = `To ${toText},`;
     greetingMessage.textContent = msgText;
     senderLine.textContent = fromText;
+    applyTheme(data.theme || currentTheme);
 
     const url = buildShareUrl(data);
     shareUrlInput.value = url;
@@ -118,7 +168,8 @@
     return {
       to: inputTo.value.trim(),
       from: inputFrom.value.trim(),
-      msg: inputMsg.value.trim()
+      msg: inputMsg.value.trim(),
+      theme: currentTheme
     };
   }
 
@@ -162,7 +213,8 @@
 
       if (!celebrationTriggered) {
         celebrationTriggered = true;
-        launchFireworkSalvo(6);
+        launchFireworkSalvo(7);
+        playChime(783.99, 0.45);
       }
       return;
     }
@@ -179,37 +231,56 @@
     daysVal.textContent = pad(days);
     hoursVal.textContent = pad(hours);
     minutesVal.textContent = pad(minutes);
-    secondsVal.textContent = pad(seconds);
+
+    const secStr = pad(seconds);
+    if (secStr !== lastSecond) {
+      lastSecond = secStr;
+      secondsVal.textContent = secStr;
+      secondsVal.classList.add('tick');
+      setTimeout(() => secondsVal.classList.remove('tick'), 180);
+    }
   }
 
-  // Fireworks Canvas Engine
+  // Celestial Starfield + Fireworks Canvas Engine
   const canvas = document.getElementById('fireworks-canvas');
   const ctx = canvas.getContext('2d');
   let particles = [];
   let rockets = [];
-  const COLORS = ['#e5b869', '#f5d89a', '#ffffff', '#ff9e6d', '#8ab4f8', '#ffd166'];
+  let stars = [];
+
+  function initStars() {
+    const count = Math.min(90, Math.floor((window.innerWidth * window.innerHeight) / 16000));
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height * 0.78,
+      r: 0.6 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.015 + Math.random() * 0.025
+    }));
+  }
 
   function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+    initStars();
   }
 
   class Particle {
-    constructor(x, y, color, speed, angle) {
+    constructor(x, y, color, speed, angle, isSparkle = false) {
       this.x = x;
       this.y = y;
       this.color = color;
       this.vx = Math.cos(angle) * speed;
       this.vy = Math.sin(angle) * speed;
       this.alpha = 1;
-      this.decay = 0.012 + Math.random() * 0.014;
-      this.gravity = 0.045;
-      this.size = 1.6 + Math.random() * 2;
+      this.decay = isSparkle ? 0.03 + Math.random() * 0.02 : 0.011 + Math.random() * 0.013;
+      this.gravity = isSparkle ? 0.02 : 0.045;
+      this.size = isSparkle ? 1.2 + Math.random() * 1.2 : 1.7 + Math.random() * 2.1;
     }
 
     update() {
-      this.vx *= 0.985;
-      this.vy *= 0.985;
+      this.vx *= 0.984;
+      this.vy *= 0.984;
       this.vy += this.gravity;
       this.x += this.vx;
       this.y += this.vy;
@@ -229,21 +300,25 @@
 
   class Rocket {
     constructor(targetX, targetY) {
+      const palette = THEME_PALETTES[currentTheme] || THEME_PALETTES.champagne;
       this.x = targetX + (Math.random() - 0.5) * 60;
       this.y = canvas.height + 10;
       this.targetX = targetX;
       this.targetY = targetY;
-      this.speed = 9 + Math.random() * 3;
+      this.speed = 9.5 + Math.random() * 3.5;
       const angle = Math.atan2(targetY - this.y, targetX - this.x);
       this.vx = Math.cos(angle) * this.speed;
       this.vy = Math.sin(angle) * this.speed;
-      this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      this.color = palette[Math.floor(Math.random() * palette.length)];
       this.exploded = false;
     }
 
     update() {
       this.x += this.vx;
       this.y += this.vy;
+      if (Math.random() > 0.45) {
+        particles.push(new Particle(this.x, this.y, this.color, 0.5, Math.PI / 2, true));
+      }
       if (this.y <= this.targetY) {
         this.exploded = true;
         explode(this.x, this.y, this.color);
@@ -254,20 +329,21 @@
       ctx.save();
       ctx.fillStyle = this.color;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 2.2, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y, 2.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
   }
 
   function explode(x, y, baseColor) {
-    const count = 48 + Math.floor(Math.random() * 28);
+    const count = 56 + Math.floor(Math.random() * 28);
     for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-      const speed = 1.5 + Math.random() * 5.2;
-      const color = Math.random() > 0.25 ? baseColor : '#ffffff';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+      const speed = 1.6 + Math.random() * 5.4;
+      const color = Math.random() > 0.22 ? baseColor : '#ffffff';
       particles.push(new Particle(x, y, color, speed, angle));
     }
+    playChime(440 + Math.random() * 280, 0.22);
   }
 
   function launchFireworkAt(x, y) {
@@ -277,16 +353,27 @@
   function launchFireworkSalvo(count = 4) {
     for (let i = 0; i < count; i++) {
       setTimeout(() => {
-        const x = canvas.width * (0.18 + Math.random() * 0.64);
-        const y = canvas.height * (0.15 + Math.random() * 0.35);
+        const x = canvas.width * (0.16 + Math.random() * 0.68);
+        const y = canvas.height * (0.14 + Math.random() * 0.36);
         launchFireworkAt(x, y);
-      }, i * 260);
+      }, i * 240);
     }
   }
 
   function animateFireworks() {
-    ctx.fillStyle = 'rgba(9, 12, 18, 0.22)';
+    ctx.fillStyle = 'rgba(8, 11, 17, 0.24)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw subtle twinkling stars
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      s.phase += s.speed;
+      const alpha = 0.18 + ((Math.sin(s.phase) + 1) * 0.22);
+      ctx.fillStyle = `rgba(255, 250, 238, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     for (let i = rockets.length - 1; i >= 0; i--) {
       rockets[i].update();
@@ -321,6 +408,14 @@
 
   [inputTo, inputFrom, inputMsg].forEach((el) => {
     el.addEventListener('input', syncFromInputs);
+  });
+
+  themeChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      applyTheme(chip.dataset.theme);
+      syncFromInputs();
+      launchFireworkSalvo(2);
+    });
   });
 
   presetChips.forEach((chip) => {
@@ -360,8 +455,18 @@
     inputTo.value = '';
     inputFrom.value = '';
     inputMsg.value = '';
+    applyTheme('champagne');
     syncFromInputs();
     showToast('Greeting reset to default');
+  });
+
+  soundToggleBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggleBtn.classList.toggle('active', soundEnabled);
+    soundToggleBtn.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+    if (soundEnabled) {
+      playChime(659.25, 0.25);
+    }
   });
 
   launchFireworkBtn.addEventListener('click', () => {
@@ -374,6 +479,16 @@
     previewMidnightBtn.textContent = isPreviewMidnight ? 'Exit Preview' : 'Preview Midnight';
     celebrationTriggered = false;
     updateCountdown();
+  });
+
+  let lastSparkTime = 0;
+  document.addEventListener('mousemove', (e) => {
+    const now = performance.now();
+    if (now - lastSparkTime < 45) return;
+    lastSparkTime = now;
+    if (e.target.closest('.hero-card, .builder-panel')) return;
+    const palette = THEME_PALETTES[currentTheme] || THEME_PALETTES.champagne;
+    particles.push(new Particle(e.clientX, e.clientY, palette[0], 0.4 + Math.random() * 0.8, Math.random() * Math.PI * 2, true));
   });
 
   document.addEventListener('click', (e) => {
@@ -396,5 +511,5 @@
 
   resizeCanvas();
   animateFireworks();
-  setTimeout(() => launchFireworkSalvo(3), 450);
+  setTimeout(() => launchFireworkSalvo(3), 400);
 })();

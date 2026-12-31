@@ -689,11 +689,25 @@
     }
   }
 
-  function popConfettiBurst(count = 65) {
+  function popConfettiBurst(count = 75) {
     const cx = canvas.width * 0.5;
     const cy = canvas.height * 0.36;
-    for (let i = 0; i < count; i++) {
-      confettiPieces.push(new ConfettiPiece(cx + (Math.random() - 0.5) * 160, cy));
+    const centerCount = Math.floor(count * 0.4);
+    for (let i = 0; i < centerCount; i++) {
+      confettiPieces.push(new ConfettiPiece(cx + (Math.random() - 0.5) * 180, cy));
+    }
+    // Dual side party popper cannons!
+    const sideCount = Math.floor(count * 0.3);
+    for (let i = 0; i < sideCount; i++) {
+      const leftPiece = new ConfettiPiece(16, canvas.height * 0.86);
+      leftPiece.vx = 4 + Math.random() * 10;
+      leftPiece.vy = -10 - Math.random() * 9;
+      confettiPieces.push(leftPiece);
+
+      const rightPiece = new ConfettiPiece(canvas.width - 16, canvas.height * 0.86);
+      rightPiece.vx = -(4 + Math.random() * 10);
+      rightPiece.vy = -10 - Math.random() * 9;
+      confettiPieces.push(rightPiece);
     }
     playChime(659.25, 0.24);
   }
@@ -860,21 +874,133 @@
     launchFireworkSalvo(4);
   });
 
-  previewMidnightBtn.addEventListener('click', () => {
+  // Wish Lantern Feature
+  const lanternLayer = document.getElementById('lantern-layer');
+  const lanternWishInput = document.getElementById('lantern-wish-input');
+  const releaseLanternBtn = document.getElementById('release-lantern-btn');
+
+  function releaseWishLantern(rawText = '') {
+    if (!lanternLayer) return;
+    const wish = (rawText || '').trim();
+    const el = document.createElement('div');
+    el.className = 'sky-lantern';
+    const leftPct = 10 + Math.random() * 80;
+    const driftPx = (Math.random() - 0.5) * 120;
+    const durSec = 9 + Math.random() * 4.5;
+    el.style.left = `${leftPct}%`;
+    el.style.setProperty('--drift', `${driftPx}px`);
+    el.style.setProperty('--dur', `${durSec}s`);
+
+    const body = document.createElement('div');
+    body.className = 'lantern-body';
+    el.appendChild(body);
+
+    if (wish) {
+      const tag = document.createElement('span');
+      tag.className = 'lantern-wish-tag';
+      tag.textContent = wish;
+      el.appendChild(tag);
+    }
+
+    lanternLayer.appendChild(el);
+    playChime(587.33, 0.35);
+    setTimeout(() => el.remove(), durSec * 1000 + 300);
+  }
+
+  if (releaseLanternBtn) {
+    releaseLanternBtn.addEventListener('click', () => {
+      const wish = lanternWishInput.value.trim() || 'Joy & Peace in 2027';
+      releaseWishLantern(wish);
+      lanternWishInput.value = '';
+      showToast('Your 2027 wish lantern is rising into the sky!');
+    });
+  }
+
+  if (lanternWishInput) {
+    lanternWishInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        releaseLanternBtn.click();
+      }
+    });
+  }
+
+  // Dramatic 10-Second Midnight Finale Show
+  const finaleOverlay = document.getElementById('finale-overlay');
+  const finaleKicker = document.getElementById('finale-kicker');
+  const finaleNumber = document.getElementById('finale-number');
+  const finaleSub = document.getElementById('finale-sub');
+  const closeFinaleBtn = document.getElementById('close-finale-btn');
+  let finaleTimer = null;
+
+  function stopFinaleCountdown() {
+    clearInterval(finaleTimer);
+    finaleTimer = null;
+    if (finaleOverlay) finaleOverlay.classList.add('hidden');
+    if (finaleNumber) finaleNumber.classList.remove('celebrate', 'pop');
+    previewMidnightBtn.classList.remove('active');
+    previewMidnightBtn.innerHTML = '&#10024; 10s Finale';
+  }
+
+  function startFinaleCountdown() {
     showCardDirectly();
-    isPreviewMidnight = !isPreviewMidnight;
-    previewMidnightBtn.classList.toggle('active', isPreviewMidnight);
-    previewMidnightBtn.textContent = isPreviewMidnight ? 'Exit Preview' : 'Preview Midnight';
-    celebrationTriggered = false;
-    updateCountdown();
-  });
+    clearInterval(finaleTimer);
+    let count = 10;
+
+    finaleOverlay.classList.remove('hidden');
+    previewMidnightBtn.classList.add('active');
+    previewMidnightBtn.textContent = 'Running Finale...';
+    finaleKicker.textContent = 'Final Seconds to 2027';
+    finaleSub.textContent = 'Make a wish and get ready!';
+    finaleNumber.classList.remove('celebrate');
+
+    function tickFinale() {
+      if (count > 0) {
+        finaleNumber.textContent = String(count);
+        finaleNumber.classList.remove('pop');
+        void finaleNumber.offsetWidth; // trigger reflow for animation
+        finaleNumber.classList.add('pop');
+        playChime(392 + (10 - count) * 32, 0.22);
+        launchFireworkSalvo(count <= 3 ? 3 : 1);
+        count -= 1;
+      } else {
+        clearInterval(finaleTimer);
+        finaleTimer = null;
+        finaleKicker.textContent = 'It Is Midnight';
+        finaleNumber.textContent = 'Happy New Year 2027!';
+        finaleNumber.classList.add('celebrate');
+        finaleSub.textContent = 'Wishing you magic, joy & new beginnings!';
+        launchFireworkSalvo(9);
+        popConfettiBurst(120);
+        releaseWishLantern('Happy New Year 2027!');
+        setTimeout(() => releaseWishLantern('Health & Joy'), 900);
+        setTimeout(() => launchFireworkSalvo(6), 1400);
+        setTimeout(() => popConfettiBurst(90), 1700);
+        startMusic(true);
+      }
+    }
+
+    tickFinale();
+    finaleTimer = setInterval(tickFinale, 950);
+  }
+
+  previewMidnightBtn.addEventListener('click', startFinaleCountdown);
+  if (closeFinaleBtn) closeFinaleBtn.addEventListener('click', stopFinaleCountdown);
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('button, a, input, textarea, .greeting-card, .envelope-card, .builder-panel')) return;
+    if (e.target.closest('button, a, input, textarea, select, .greeting-card, .envelope-card, .builder-panel')) return;
     launchFireworkAt(e.clientX, e.clientY);
   });
 
   window.addEventListener('resize', resizeCanvas);
+
+  // Subtle ambient sky fireworks so the evening always feels alive
+  setInterval(() => {
+    if (document.hidden) return;
+    const x = canvas.width * (0.12 + Math.random() * 0.76);
+    const y = canvas.height * (0.12 + Math.random() * 0.34);
+    launchFireworkAt(x, y);
+  }, 5500);
 
   // Init
   const initial = parseQueryParams();

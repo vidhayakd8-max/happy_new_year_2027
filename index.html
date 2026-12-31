@@ -37,8 +37,8 @@
         <button type="button" id="launch-firework-btn" class="pill-btn" title="Launch fireworks behind the card">
           Fireworks
         </button>
-        <button type="button" id="preview-midnight-btn" class="pill-btn" title="Preview midnight arrival">
-          Preview Midnight
+        <button type="button" id="preview-midnight-btn" class="pill-btn finale-trigger-btn" title="Experience the dramatic 10-second midnight countdown finale">
+          &#10024; 10s Finale
         </button>
       </div>
     </header>
@@ -208,7 +208,28 @@
           <option value="waltz">New Year Chime Waltz</option>
         </select>
       </div>
+
+      <!-- Interactive Wish Lantern Row -->
+      <div class="wish-lantern-row">
+        <input type="text" id="lantern-wish-input" class="lantern-input" maxlength="42" placeholder="Make a wish for 2027..." aria-label="Write a wish to release into the sky" />
+        <button type="button" id="release-lantern-btn" class="lantern-btn">
+          Release Wish Lantern
+        </button>
+      </div>
     </section>
+
+    <!-- Floating Sky Lanterns Layer -->
+    <div id="lantern-layer" class="lantern-layer" aria-hidden="true"></div>
+
+    <!-- Dramatic 10-Second Midnight Finale Overlay -->
+    <div id="finale-overlay" class="finale-overlay hidden" role="dialog" aria-live="assertive" aria-label="Midnight countdown finale">
+      <div class="finale-content">
+        <span id="finale-kicker" class="finale-kicker">Final Seconds to 2027</span>
+        <div id="finale-number" class="finale-number">10</div>
+        <p id="finale-sub" class="finale-sub">Get ready to celebrate!</p>
+        <button type="button" id="close-finale-btn" class="pill-btn finale-close-btn">Back to Card</button>
+      </div>
+    </div>
 
     <!-- Share & Personalize Drawer -->
     <section id="share-builder" class="builder-panel hidden" aria-labelledby="builder-heading">

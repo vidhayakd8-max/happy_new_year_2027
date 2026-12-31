@@ -61,6 +61,10 @@
   const themeChips = document.querySelectorAll('.theme-chip');
 
   const soundToggleBtn = document.getElementById('sound-toggle-btn');
+  const musicPlayBtn = document.getElementById('music-play-btn');
+  const musicPlayIcon = document.getElementById('music-play-icon');
+  const musicEq = document.getElementById('music-eq');
+  const songSelect = document.getElementById('song-select');
   const popConfettiBtn = document.getElementById('pop-confetti-btn');
   const launchFireworkBtn = document.getElementById('launch-firework-btn');
   const previewMidnightBtn = document.getElementById('preview-midnight-btn');
@@ -70,6 +74,10 @@
   let isPreviewMidnight = false;
   let celebrationTriggered = false;
   let soundEnabled = false;
+  let isMusicPlaying = false;
+  let userPausedMusic = false;
+  let musicLoopTimer = null;
+  let activeMusicNodes = [];
   let audioCtx = null;
   let toastTimer = null;
   let lastSecond = '';
@@ -88,29 +96,248 @@
     return String(num).padStart(2, '0');
   }
 
-  function playChime(freq = 587.33, duration = 0.3) {
-    if (!soundEnabled) return;
+  function getAudioContext() {
     try {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
+        if (!AudioContextClass) return null;
         audioCtx = new AudioContextClass();
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume();
       }
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playChime(freq = 587.33, duration = 0.3) {
+    if (!soundEnabled && !isMusicPlaying) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.032, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.stop(ctx.currentTime + duration);
     } catch {
       // Ignore audio errors
+    }
+  }
+
+  function playMusicBoxNote(ctx, freq, startTime, duration, volume = 0.06) {
+    if (!freq) return;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, startTime);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, startTime);
+    masterGain.gain.linearRampToValueAtTime(volume, startTime + 0.025);
+    masterGain.gain.exponentialRampToValueAtTime(volume * 0.32, startTime + Math.min(0.28, duration * 0.6));
+    masterGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.35);
+
+    const osc1 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, startTime);
+
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+    const harmonicGain = ctx.createGain();
+    harmonicGain.gain.setValueAtTime(0.18, startTime);
+
+    osc1.connect(filter);
+    osc2.connect(harmonicGain);
+    harmonicGain.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(startTime + duration + 0.4);
+    osc2.stop(startTime + duration + 0.4);
+    activeMusicNodes.push(osc1, osc2);
+  }
+
+  function playPadChord(ctx, freqs, startTime, duration, volume = 0.018) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, startTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.4);
+
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    freqs.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+      osc.connect(filter);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.45);
+      activeMusicNodes.push(osc);
+    });
+  }
+
+  // Note frequencies (Hz)
+  const N = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77,
+    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94
+  };
+
+  // Classic New Year's Eve Instrumental: Auld Lang Syne (F Major)
+  const SONG_AULD = {
+    beatDur: 0.46,
+    melody: [
+      [N.C4, 1],
+      [N.F4, 1.5], [N.F4, 0.5], [N.F4, 1], [N.A4, 1],
+      [N.G4, 1.5], [N.F4, 0.5], [N.G4, 1], [N.A4, 1],
+      [N.F4, 1.5], [N.F4, 0.5], [N.A4, 1], [N.C5, 1],
+      [N.D5, 3], [N.D5, 1],
+      [N.C5, 1.5], [N.A4, 0.5], [N.A4, 1], [N.F4, 1],
+      [N.G4, 1.5], [N.F4, 0.5], [N.G4, 1], [N.A4, 1],
+      [N.F4, 1.5], [N.D4, 0.5], [N.D4, 1], [N.C4, 1],
+      [N.F4, 3], [N.D5, 1],
+      // Chorus
+      [N.C5, 1.5], [N.A4, 0.5], [N.A4, 1], [N.F4, 1],
+      [N.G4, 1.5], [N.F4, 0.5], [N.G4, 1], [N.D5, 1],
+      [N.C5, 1.5], [N.A4, 0.5], [N.A4, 1], [N.C5, 1],
+      [N.D5, 3], [N.D5, 1],
+      [N.C5, 1.5], [N.A4, 0.5], [N.A4, 1], [N.F4, 1],
+      [N.G4, 1.5], [N.F4, 0.5], [N.G4, 1], [N.A4, 1],
+      [N.F4, 1.5], [N.D4, 0.5], [N.D4, 1], [N.C4, 1],
+      [N.F4, 4]
+    ],
+    chords: [
+      [1, [N.F3, N.A3, N.C4], 4],
+      [5, [N.C3, N.G3, N.Bb3], 4],
+      [9, [N.F3, N.A3, N.C4], 4],
+      [13, [N.Bb3, N.D4, N.F4], 4],
+      [17, [N.F3, N.A3, N.C4], 4],
+      [21, [N.C3, N.G3, N.Bb3], 4],
+      [25, [N.D3, N.F3, N.A3], 4],
+      [29, [N.F3, N.A3, N.C4], 4],
+      [33, [N.F3, N.A3, N.C4], 4],
+      [37, [N.C3, N.G3, N.Bb3], 4],
+      [41, [N.F3, N.A3, N.C4], 4],
+      [45, [N.Bb3, N.D4, N.F4], 4],
+      [49, [N.F3, N.A3, N.C4], 4],
+      [53, [N.C3, N.G3, N.Bb3], 4],
+      [57, [N.D3, N.F3, N.A3], 4],
+      [61, [N.F3, N.A3, N.C4], 4]
+    ]
+  };
+
+  // Bright Original Instrumental: New Year Chime Waltz (G Major)
+  const SONG_WALTZ = {
+    beatDur: 0.4,
+    melody: [
+      [N.G4, 1], [N.B4, 1], [N.D5, 1], [N.G5, 2], [N.Fs5, 1],
+      [N.E5, 2], [N.D5, 1], [N.B4, 3],
+      [N.C5, 1], [N.E5, 1], [N.G5, 1], [N.Fs5, 2], [N.E5, 1],
+      [N.D5, 3], [N.B4, 2], [N.A4, 1],
+      [N.G4, 1], [N.B4, 1], [N.D5, 1], [N.G5, 2], [N.A5, 1],
+      [N.B5, 2], [N.G5, 1], [N.E5, 3],
+      [N.D5, 1], [N.E5, 1], [N.Fs5, 1], [N.G5, 2], [N.D5, 1],
+      [N.G5, 5], [0, 1]
+    ],
+    chords: [
+      [0, [N.G3, N.B3, N.D4], 6],
+      [6, [N.E3, N.G3, N.B3], 6],
+      [12, [N.C3, N.E3, N.G3], 6],
+      [18, [N.D3, N.Fs3 || 185, N.A3], 6],
+      [24, [N.G3, N.B3, N.D4], 6],
+      [30, [N.C3, N.E3, N.G3], 6],
+      [36, [N.D3, 185.00, N.A3], 6],
+      [42, [N.G3, N.B3, N.D4], 6]
+    ]
+  };
+
+  function updateMusicUI() {
+    soundToggleBtn.classList.toggle('active', isMusicPlaying);
+    soundToggleBtn.innerHTML = isMusicPlaying ? '&#9835; Playing' : '&#9835; Play Song';
+    musicPlayIcon.innerHTML = isMusicPlaying ? '&#10074;&#10074;' : '&#9654;';
+    musicPlayBtn.setAttribute('aria-label', isMusicPlaying ? 'Pause instrumental music' : 'Play Happy New Year instrumental song');
+    musicEq.classList.toggle('playing', isMusicPlaying);
+  }
+
+  function clearActiveMusicNodes() {
+    clearTimeout(musicLoopTimer);
+    musicLoopTimer = null;
+    activeMusicNodes.forEach((node) => {
+      try { node.stop(); } catch { /* already stopped */ }
+    });
+    activeMusicNodes = [];
+  }
+
+  function scheduleSongLoop() {
+    if (!isMusicPlaying) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const song = songSelect && songSelect.value === 'waltz' ? SONG_WALTZ : SONG_AULD;
+    const startBase = ctx.currentTime + 0.08;
+    let cursorBeats = 0;
+
+    song.melody.forEach(([freq, beats]) => {
+      const t = startBase + cursorBeats * song.beatDur;
+      if (freq > 0) {
+        playMusicBoxNote(ctx, freq, t, beats * song.beatDur * 0.96, 0.055);
+      }
+      cursorBeats += beats;
+    });
+
+    song.chords.forEach(([startBeat, freqs, beats]) => {
+      const t = startBase + startBeat * song.beatDur;
+      playPadChord(ctx, freqs, t, beats * song.beatDur * 0.98, 0.017);
+    });
+
+    const totalMs = cursorBeats * song.beatDur * 1000 + 450;
+    musicLoopTimer = setTimeout(() => {
+      activeMusicNodes = [];
+      scheduleSongLoop();
+    }, totalMs);
+  }
+
+  function startMusic(fromAuto = false) {
+    if (isMusicPlaying) return;
+    if (fromAuto && userPausedMusic) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    soundEnabled = true;
+    isMusicPlaying = true;
+    userPausedMusic = false;
+    updateMusicUI();
+    scheduleSongLoop();
+  }
+
+  function stopMusic(manual = false) {
+    isMusicPlaying = false;
+    soundEnabled = false;
+    if (manual) userPausedMusic = true;
+    clearActiveMusicNodes();
+    updateMusicUI();
+  }
+
+  function toggleMusic() {
+    if (isMusicPlaying) {
+      stopMusic(true);
+    } else {
+      startMusic(false);
     }
   }
 
@@ -221,6 +448,7 @@
     if (envelopeOpenInProgress) return;
     envelopeOpenInProgress = true;
     envelopeCard.classList.add('opening');
+    getAudioContext();
     playChime(523.25, 0.28);
     setTimeout(() => playChime(659.25, 0.32), 160);
 
@@ -229,6 +457,7 @@
       cardStage.classList.remove('hidden');
       popConfettiBurst(60);
       launchFireworkSalvo(3);
+      startMusic(true);
       envelopeOpenInProgress = false;
     }, 680);
   }
@@ -608,13 +837,19 @@
     showToast('Card reset to default');
   });
 
-  soundToggleBtn.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    soundToggleBtn.classList.toggle('active', soundEnabled);
-    soundToggleBtn.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
-    if (soundEnabled) {
-      playChime(659.25, 0.25);
+  soundToggleBtn.addEventListener('click', toggleMusic);
+
+  musicPlayBtn.addEventListener('click', toggleMusic);
+
+  songSelect.addEventListener('change', () => {
+    if (isMusicPlaying) {
+      clearActiveMusicNodes();
+      scheduleSongLoop();
+    } else {
+      startMusic(false);
     }
+    const label = songSelect.options[songSelect.selectedIndex].text;
+    showToast(`Playing: ${label}`);
   });
 
   popConfettiBtn.addEventListener('click', () => {

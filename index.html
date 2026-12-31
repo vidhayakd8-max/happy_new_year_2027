@@ -28,8 +28,8 @@
         <button type="button" id="replay-envelope-btn" class="pill-btn" title="Replay the sealed envelope opening">
           Open Envelope
         </button>
-        <button type="button" id="sound-toggle-btn" class="pill-btn" title="Toggle gentle celebration chimes">
-          Sound: Off
+        <button type="button" id="sound-toggle-btn" class="pill-btn" title="Play or pause New Year instrumental music">
+          &#9835; Play Song
         </button>
         <button type="button" id="pop-confetti-btn" class="pill-btn" title="Toss celebratory confetti">
           Confetti
@@ -190,6 +190,23 @@
         <button type="button" id="quick-copy-btn" class="secondary-action-btn">
           Copy Share Link
         </button>
+      </div>
+
+      <!-- Instrumental Music Player Bar -->
+      <div class="music-bar" role="region" aria-label="New Year instrumental music player">
+        <button type="button" id="music-play-btn" class="music-play-btn" aria-label="Play Happy New Year instrumental song">
+          <span id="music-play-icon">&#9654;</span>
+        </button>
+        <div class="music-info">
+          <span class="music-label">New Year Instrumental</span>
+          <div class="music-eq" id="music-eq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <select id="song-select" class="song-select" aria-label="Choose instrumental melody">
+          <option value="auld">Auld Lang Syne (Music Box)</option>
+          <option value="waltz">New Year Chime Waltz</option>
+        </select>
       </div>
     </section>
 
